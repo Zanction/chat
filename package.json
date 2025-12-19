@@ -9,7 +9,10 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@ai-sdk/google": "^2.0.49",
+    "@ai-sdk/openai": "^2.0.88",
     "@google/generative-ai": "^0.24.1",
+    "ai": "^5.0.115",
     "mongoose": "^9.0.2",
     "next": "16.1.0",
     "openai": "^6.14.0",
