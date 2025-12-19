@@ -1,9 +1,41 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
+@theme {
+  /* AI Speaker Colors */
+  --color-gemini: #4285f4;
+  --color-gemini-light: #e8f0fe;
+  --color-openai: #10a37f;
+  --color-openai-light: #d1fae5;
+
+  /* Neutral Scale */
+  --color-surface: #ffffff;
+  --color-background: #f9fafb;
+  --color-border: #e5e7eb;
+  --color-text: #111827;
+  --color-text-muted: #6b7280;
+
+  /* Semantic Colors */
+  --color-error: #dc2626;
+  --color-error-light: #fee2e2;
+  --color-success: #16a34a;
+  --color-success-light: #dcfce7;
+}
+
+/* Streaming cursor animation */
+@keyframes blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+
+.streaming-cursor::after {
+  content: '▋';
+  animation: blink 1s step-end infinite;
+  color: var(--color-text-muted);
+}
+
+/* Base styles */
 body {
-  font-family: Arial, Helvetica, sans-serif;
-  background: #f9fafb;
-  color: #111827;
+  font-family: system-ui, -apple-system, sans-serif;
+  background: var(--color-background);
+  color: var(--color-text);
 }
