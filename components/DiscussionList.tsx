@@ -1,81 +1,69 @@
-'use client';
-
-import React from 'react';
-import Link from 'next/link';
-import { formatDistanceToNow } from '@/lib/utils';
+import Link from 'next/link'
 
 interface Discussion {
-  _id: string;
-  topic: string;
-  status: 'pending' | 'in_progress' | 'complete' | 'error';
-  createdAt: string;
+  _id: string
+  topic: string
+  rounds: number
+  status: string
+  messageCount: number
+  createdAt: string
 }
 
 interface DiscussionListProps {
-  discussions: Discussion[];
+  discussions: Discussion[]
 }
 
 export default function DiscussionList({ discussions }: DiscussionListProps) {
-  const getStatusColor = (status: Discussion['status']) => {
-    switch (status) {
-      case 'pending':
-        return 'bg-gray-400';
-      case 'in_progress':
-        return 'bg-blue-500';
-      case 'complete':
-        return 'bg-green-500';
-      case 'error':
-        return 'bg-red-500';
-      default:
-        return 'bg-gray-400';
-    }
-  };
-
-  const getStatusLabel = (status: Discussion['status']) => {
-    switch (status) {
-      case 'pending':
-        return 'Pending';
-      case 'in_progress':
-        return 'In Progress';
-      case 'complete':
-        return 'Complete';
-      case 'error':
-        return 'Error';
-      default:
-        return status;
-    }
-  };
-
   if (discussions.length === 0) {
     return (
-      <div className="text-center py-8 text-gray-500">
-        No discussions yet. Create your first discussion to get started!
+      <div className="text-center py-12 text-text-muted">
+        No discussions yet. Start one above!
       </div>
-    );
+    )
   }
 
   return (
     <div className="space-y-3">
-      {discussions.map((discussion) => (
+      <h2 className="text-lg font-semibold text-text mb-4">Recent Discussions</h2>
+      {discussions.map((d) => (
         <Link
-          key={discussion._id}
-          href={`/discussions/${discussion._id}`}
-          className="block p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+          key={d._id}
+          href={`/discussions/${d._id}`}
+          className="block p-4 bg-surface border border-border rounded-lg hover:border-gemini/50 transition-colors"
         >
-          <div className="flex items-start justify-between">
-            <div className="flex-1">
-              <h3 className="font-medium text-gray-900 mb-1">{discussion.topic}</h3>
-              <p className="text-sm text-gray-500">
-                {formatDistanceToNow(new Date(discussion.createdAt))}
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex-1 min-w-0">
+              <h3 className="font-medium text-text truncate">{d.topic}</h3>
+              <p className="text-sm text-text-muted mt-1">
+                {d.rounds} rounds • {d.messageCount} messages
               </p>
             </div>
-            <div className="flex items-center gap-2 ml-4">
-              <div className={`w-2 h-2 rounded-full ${getStatusColor(discussion.status)}`} />
-              <span className="text-sm text-gray-600">{getStatusLabel(discussion.status)}</span>
-            </div>
+            <StatusBadge status={d.status} />
           </div>
         </Link>
       ))}
     </div>
-  );
+  )
+}
+
+function StatusBadge({ status }: { status: string }) {
+  const styles: Record<string, string> = {
+    pending: 'bg-gray-100 text-gray-600',
+    in_progress: 'bg-gemini-light text-gemini',
+    complete: 'bg-success-light text-success',
+    error: 'bg-error-light text-error',
+  }
+
+  const labels: Record<string, string> = {
+    pending: 'Pending',
+    in_progress: 'In Progress',
+    complete: 'Complete',
+    error: 'Error',
+  }
+
+  return (
+    <span className={`px-2 py-1 text-xs font-medium rounded-full ${styles[status] || styles.pending}`}>
+      {labels[status] || status}
+    </span>
+  )
 }
