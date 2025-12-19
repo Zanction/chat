@@ -1,36 +1,43 @@
-'use client';
-
-import React from 'react';
-
 interface ChatBubbleProps {
-  speaker: 'gemini' | 'openai';
-  content: string;
-  turnNumber: number;
-  isStreaming?: boolean;
+  speaker: 'gemini' | 'openai'
+  content: string
+  turnNumber: number
+  isStreaming?: boolean
 }
 
-export default function ChatBubble({ speaker, content, turnNumber, isStreaming = false }: ChatBubbleProps) {
-  const isGemini = speaker === 'gemini';
+export default function ChatBubble({
+  speaker,
+  content,
+  turnNumber,
+  isStreaming = false,
+}: ChatBubbleProps) {
+  const isGemini = speaker === 'gemini'
 
   return (
-    <div className={`flex ${isGemini ? 'justify-start' : 'justify-end'} mb-4`}>
-      <div className={`max-w-[80%] ${isGemini ? 'mr-auto' : 'ml-auto'}`}>
-        <div className="text-xs font-medium mb-1 px-1">
-          {isGemini ? '🔷 Gemini' : '🟢 OpenAI'} • Turn {turnNumber}
+    <div
+      className={`flex ${isGemini ? 'justify-start' : 'justify-end'} mb-4`}
+    >
+      <div
+        className={`max-w-[80%] rounded-2xl px-4 py-3 ${
+          isGemini
+            ? 'bg-gemini-light border border-gemini/20 rounded-tl-sm'
+            : 'bg-openai-light border border-openai/20 rounded-tr-sm'
+        }`}
+      >
+        <div className="flex items-center gap-2 mb-1">
+          <span
+            className={`text-xs font-semibold uppercase tracking-wide ${
+              isGemini ? 'text-gemini' : 'text-openai'
+            }`}
+          >
+            {speaker}
+          </span>
+          <span className="text-xs text-text-muted">Turn {turnNumber}</span>
         </div>
-        <div
-          className={`px-4 py-3 rounded-lg ${
-            isGemini
-              ? 'bg-blue-500 text-white rounded-bl-none'
-              : 'bg-green-500 text-white rounded-br-none'
-          }`}
-        >
-          <div className="whitespace-pre-wrap">{content}</div>
-          {isStreaming && (
-            <span className="inline-block w-2 h-4 ml-1 bg-white animate-pulse" />
-          )}
-        </div>
+        <p className={`text-text text-sm leading-relaxed whitespace-pre-wrap ${isStreaming ? 'streaming-cursor' : ''}`}>
+          {content || (isStreaming ? '' : '...')}
+        </p>
       </div>
     </div>
-  );
+  )
 }
