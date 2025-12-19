@@ -30,6 +30,8 @@ export async function createDiscussion(
     return { error: 'Rounds must be between 1 and 10' }
   }
 
+  let discussionId: string
+
   try {
     await connectDB()
 
@@ -40,12 +42,14 @@ export async function createDiscussion(
       messages: [],
     })
 
-    revalidatePath('/')
-    redirect(`/discussions/${discussion._id}`)
+    discussionId = discussion._id.toString()
   } catch (error) {
     console.error('Failed to create discussion:', error)
     return { error: 'Failed to create discussion. Please try again.' }
   }
+
+  revalidatePath('/')
+  redirect(`/discussions/${discussionId}`)
 }
 
 export async function saveCompletedDiscussion(
