@@ -9,10 +9,16 @@ interface Message {
   turnNumber: number
 }
 
+interface Summary {
+  speaker: 'gemini' | 'openai'
+  content: string
+}
+
 interface DiscussionChatProps {
   discussionId: string
   topic: string
   initialMessages?: Message[]
+  initialSummaries?: Summary[]
   initialStatus?: string
 }
 
@@ -20,6 +26,7 @@ export default function DiscussionChat({
   discussionId,
   topic,
   initialMessages = [],
+  initialSummaries = [],
   initialStatus = 'pending',
 }: DiscussionChatProps) {
   const [messages, setMessages] = useState<Message[]>(initialMessages)
@@ -28,7 +35,12 @@ export default function DiscussionChat({
     content: string
     turnNumber: number
   } | null>(null)
-  const [status, setStatus] = useState<'idle' | 'streaming' | 'complete' | 'error'>(
+  const [summaries, setSummaries] = useState<Summary[]>(initialSummaries)
+  const [streamingSummary, setStreamingSummary] = useState<{
+    speaker: 'gemini' | 'openai'
+    content: string
+  } | null>(null)
+  const [status, setStatus] = useState<'idle' | 'streaming' | 'summarizing' | 'complete' | 'error'>(
     initialStatus === 'completed' ? 'complete' : 'idle'
   )
   const [error, setError] = useState<string | null>(null)
@@ -42,7 +54,7 @@ export default function DiscussionChat({
 
   useEffect(() => {
     scrollToBottom()
-  }, [messages, streaming, scrollToBottom])
+  }, [messages, streaming, summaries, streamingSummary, scrollToBottom])
 
   const startDiscussion = useCallback(async () => {
     if (hasStarted.current || status === 'complete') return
@@ -108,6 +120,34 @@ export default function DiscussionChat({
                 setStreaming(null)
                 break
 
+              case 'summaries_start':
+                setStatus('summarizing')
+                break
+
+              case 'summary_start':
+                setStreamingSummary({
+                  speaker: data.speaker,
+                  content: '',
+                })
+                break
+
+              case 'summary_token':
+                setStreamingSummary((prev) =>
+                  prev ? { ...prev, content: prev.content + data.text } : null
+                )
+                break
+
+              case 'summary_end':
+                setSummaries((prev) => [
+                  ...prev,
+                  {
+                    speaker: data.speaker,
+                    content: data.content,
+                  },
+                ])
+                setStreamingSummary(null)
+                break
+
               case 'complete':
                 setStatus('complete')
                 break
@@ -144,6 +184,11 @@ export default function DiscussionChat({
             Turn {progress.current} of {progress.total}
           </p>
         )}
+        {status === 'summarizing' && (
+          <p className="text-sm text-text-muted mt-1">
+            Generating summaries...
+          </p>
+        )}
       </header>
 
       {/* Messages */}
@@ -167,6 +212,27 @@ export default function DiscussionChat({
           />
         )}
 
+        {/* Summaries Section */}
+        {(summaries.length > 0 || streamingSummary) && (
+          <div className="mt-8 pt-6 border-t border-border">
+            <h2 className="text-sm font-semibold text-text-muted uppercase tracking-wide mb-4">
+              Summaries
+            </h2>
+            <div className="space-y-4">
+              {summaries.map((summary, i) => (
+                <SummaryCard key={i} speaker={summary.speaker} content={summary.content} />
+              ))}
+              {streamingSummary && (
+                <SummaryCard
+                  speaker={streamingSummary.speaker}
+                  content={streamingSummary.content}
+                  isStreaming
+                />
+              )}
+            </div>
+          </div>
+        )}
+
         <div ref={scrollRef} />
       </div>
 
@@ -182,6 +248,41 @@ export default function DiscussionChat({
           Error: {error || 'Something went wrong'}
         </div>
       )}
+    </div>
+  )
+}
+
+function SummaryCard({
+  speaker,
+  content,
+  isStreaming = false,
+}: {
+  speaker: 'gemini' | 'openai'
+  content: string
+  isStreaming?: boolean
+}) {
+  const isGemini = speaker === 'gemini'
+
+  return (
+    <div
+      className={`p-4 rounded-lg border ${
+        isGemini
+          ? 'bg-gemini-light/50 border-gemini/20'
+          : 'bg-openai-light/50 border-openai/20'
+      }`}
+    >
+      <div className="flex items-center gap-2 mb-2">
+        <span
+          className={`text-xs font-semibold uppercase tracking-wide ${
+            isGemini ? 'text-gemini' : 'text-openai'
+          }`}
+        >
+          {speaker}'s Summary
+        </span>
+      </div>
+      <p className={`text-text text-sm leading-relaxed ${isStreaming ? 'streaming-cursor' : ''}`}>
+        {content || (isStreaming ? '' : '...')}
+      </p>
     </div>
   )
 }

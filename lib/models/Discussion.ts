@@ -7,11 +7,17 @@ export interface IMessage {
   createdAt: Date;
 }
 
+export interface ISummary {
+  speaker: 'gemini' | 'openai';
+  content: string;
+}
+
 export interface IDiscussion extends Document {
   topic: string;
   rounds: number;
   status: 'pending' | 'streaming' | 'completed' | 'error';
   messages: IMessage[];
+  summaries: ISummary[];
   createdAt: Date;
   completedAt: Date | null;
   error: string | null;
@@ -24,6 +30,11 @@ const MessageSchema = new Schema<IMessage>({
   createdAt: { type: Date, default: Date.now },
 });
 
+const SummarySchema = new Schema<ISummary>({
+  speaker: { type: String, enum: ['gemini', 'openai'], required: true },
+  content: { type: String, required: true },
+});
+
 const DiscussionSchema = new Schema<IDiscussion>({
   topic: { type: String, required: true, maxlength: 500 },
   rounds: { type: Number, required: true, min: 1, max: 10 },
@@ -33,6 +44,7 @@ const DiscussionSchema = new Schema<IDiscussion>({
     default: 'pending',
   },
   messages: [MessageSchema],
+  summaries: { type: [SummarySchema], default: [] },
   createdAt: { type: Date, default: Date.now },
   completedAt: { type: Date, default: null },
   error: { type: String, default: null },

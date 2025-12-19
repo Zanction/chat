@@ -24,6 +24,11 @@ export default async function DiscussionPage({ params }: PageProps) {
     turnNumber: m.turnNumber,
   }))
 
+  const plainSummaries = discussion.summaries?.map((s) => ({
+    speaker: s.speaker as 'gemini' | 'openai',
+    content: s.content,
+  })) || []
+
   return (
     <div className="h-screen flex flex-col">
       <nav className="p-4 bg-surface border-b border-border flex items-center gap-4">
@@ -39,6 +44,7 @@ export default async function DiscussionPage({ params }: PageProps) {
           discussionId={id}
           topic={discussion.topic}
           initialMessages={plainMessages}
+          initialSummaries={plainSummaries}
           initialStatus={discussion.status}
         />
       </div>

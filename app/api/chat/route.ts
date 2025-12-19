@@ -13,6 +13,10 @@ Your goal is to explore the topic deeply, sharing facts, historical context, and
 If the other AI makes a point, add to it, offer a different perspective, or fact-check it politely.
 Be analytical and conversational, not aggressive. Keep responses concise (under 150 words).`
 
+const SUMMARY_PROMPT = `You just participated in a discussion with another AI.
+Provide a brief summary (2-3 sentences) of the key points discussed and your main takeaway.
+Be reflective and insightful. Don't just list points - synthesize what was learned.`
+
 export async function POST(req: Request) {
   const encoder = new TextEncoder()
 
@@ -111,11 +115,83 @@ export async function POST(req: Request) {
             )
           }
 
+          // Generate summaries from both AIs
+          controller.enqueue(
+            encoder.encode(
+              `data: ${JSON.stringify({ type: 'summaries_start' })}\n\n`
+            )
+          )
+
+          const summaryContext = `Topic: "${discussion.topic}"\n\nDiscussion transcript:\n${collectedMessages.map(m => `[${m.speaker.toUpperCase()}]: ${m.content}`).join('\n\n')}`
+
+          const collectedSummaries: Array<{ speaker: 'gemini' | 'openai'; content: string }> = []
+
+          // Generate Gemini summary
+          controller.enqueue(
+            encoder.encode(
+              `data: ${JSON.stringify({ type: 'summary_start', speaker: 'gemini' })}\n\n`
+            )
+          )
+
+          const { textStream: geminiSummaryStream } = streamText({
+            model: google('gemini-2.0-flash-exp'),
+            system: SUMMARY_PROMPT,
+            prompt: summaryContext,
+          })
+
+          let geminiSummary = ''
+          for await (const chunk of geminiSummaryStream) {
+            geminiSummary += chunk
+            controller.enqueue(
+              encoder.encode(
+                `data: ${JSON.stringify({ type: 'summary_token', text: chunk, speaker: 'gemini' })}\n\n`
+              )
+            )
+          }
+
+          collectedSummaries.push({ speaker: 'gemini', content: geminiSummary })
+          controller.enqueue(
+            encoder.encode(
+              `data: ${JSON.stringify({ type: 'summary_end', speaker: 'gemini', content: geminiSummary })}\n\n`
+            )
+          )
+
+          // Generate OpenAI summary
+          controller.enqueue(
+            encoder.encode(
+              `data: ${JSON.stringify({ type: 'summary_start', speaker: 'openai' })}\n\n`
+            )
+          )
+
+          const { textStream: openaiSummaryStream } = streamText({
+            model: openai('gpt-4o-mini'),
+            system: SUMMARY_PROMPT,
+            prompt: summaryContext,
+          })
+
+          let openaiSummary = ''
+          for await (const chunk of openaiSummaryStream) {
+            openaiSummary += chunk
+            controller.enqueue(
+              encoder.encode(
+                `data: ${JSON.stringify({ type: 'summary_token', text: chunk, speaker: 'openai' })}\n\n`
+              )
+            )
+          }
+
+          collectedSummaries.push({ speaker: 'openai', content: openaiSummary })
+          controller.enqueue(
+            encoder.encode(
+              `data: ${JSON.stringify({ type: 'summary_end', speaker: 'openai', content: openaiSummary })}\n\n`
+            )
+          )
+
           // Persist to MongoDB
           discussion.messages = collectedMessages.map((m) => ({
             ...m,
             createdAt: new Date(),
           }))
+          discussion.summaries = collectedSummaries
           discussion.status = 'completed'
           discussion.completedAt = new Date()
           await discussion.save()
@@ -123,7 +199,7 @@ export async function POST(req: Request) {
           // Send complete event
           controller.enqueue(
             encoder.encode(
-              `data: ${JSON.stringify({ type: 'complete', messageCount: collectedMessages.length })}\n\n`
+              `data: ${JSON.stringify({ type: 'complete', messageCount: collectedMessages.length, summaryCount: collectedSummaries.length })}\n\n`
             )
           )
 
